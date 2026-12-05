@@ -1,1 +1,191 @@
 
+
+
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Legacy Money Live Selfie</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 15px;
+      background: #f8fafc;
+    }
+
+    video, #preview {
+      width: 100%;
+      max-width: 320px;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      border-radius: 16px;
+      background: #111;
+      display: none;
+      margin: 15px auto;
+    }
+
+    button {
+      padding: 13px 20px;
+      margin: 7px;
+      border: 0;
+      border-radius: 8px;
+      background: #2563eb;
+      color: white;
+      font-size: 16px;
+    }
+
+    #status {
+      color: #b91c1c;
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h3>Legacy Money Live Selfie</h3>
+
+  <video id="camera" autoplay playsinline></video>
+
+  <img id="preview" alt="Selfie Preview">
+
+  <div>
+    <button id="openBtn" onclick="openCamera()">
+      Open Front Camera
+    </button>
+
+    <button id="captureBtn" onclick="capturePhoto()" hidden>
+      Capture Selfie
+    </button>
+
+    <button id="retakeBtn" onclick="retakePhoto()" hidden>
+      Retake
+    </button>
+
+    <button id="confirmBtn" onclick="confirmPhoto()" hidden>
+      Confirm Selfie
+    </button>
+  </div>
+
+  <p id="status"></p>
+
+  <canvas id="canvas" hidden></canvas>
+
+<script>
+  let stream = null;
+  let selfieData = "";
+
+  const video = document.getElementById("camera");
+  const preview = document.getElementById("preview");
+  const canvas = document.getElementById("canvas");
+  const statusText = document.getElementById("status");
+
+  async function openCamera() {
+    try {
+      statusText.textContent = "";
+
+      if (!navigator.mediaDevices ||
+          !navigator.mediaDevices.getUserMedia) {
+        throw new Error("Camera is not supported in this browser.");
+      }
+
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: "user",
+          width: { ideal: 1280 },
+          height: { ideal: 1280 }
+        },
+        audio: false
+      });
+
+      video.srcObject = stream;
+      await video.play();
+
+      video.style.display = "block";
+      preview.style.display = "none";
+
+      document.getElementById("openBtn").hidden = true;
+      document.getElementById("captureBtn").hidden = false;
+      document.getElementById("retakeBtn").hidden = true;
+      document.getElementById("confirmBtn").hidden = true;
+
+    } catch (error) {
+      statusText.textContent =
+        "Camera error: " + error.message;
+    }
+  }
+
+  function capturePhoto() {
+    if (!stream || !video.videoWidth) {
+      statusText.textContent = "Please open camera first.";
+      return;
+    }
+
+    const maxSize = 1280;
+    let width = video.videoWidth;
+    let height = video.videoHeight;
+
+    const ratio = Math.min(
+      1,
+      maxSize / Math.max(width, height)
+    );
+
+    width = Math.round(width * ratio);
+    height = Math.round(height * ratio);
+
+    canvas.width = width;
+    canvas.height = height;
+
+    canvas.getContext("2d").drawImage(
+      video, 0, 0, width, height
+    );
+
+    selfieData = canvas.toDataURL("image/jpeg", 0.75);
+
+    preview.src = selfieData;
+    preview.style.display = "block";
+    video.style.display = "none";
+
+    stopCamera();
+
+    document.getElementById("captureBtn").hidden = true;
+    document.getElementById("retakeBtn").hidden = false;
+    document.getElementById("confirmBtn").hidden = false;
+  }
+
+  function stopCamera() {
+    if (stream) {
+      stream.getTracks().forEach(track => track.stop());
+      stream = null;
+    }
+  }
+
+  function retakePhoto() {
+    selfieData = "";
+    preview.style.display = "none";
+    openCamera();
+  }
+
+  function confirmPhoto() {
+    if (!selfieData) {
+      statusText.textContent = "Please capture your selfie.";
+      return;
+    }
+
+    window.parent.postMessage({
+      type: "LEGACY_SELFIE_CAPTURED",
+      data: selfieData
+    }, "*");
+
+    statusText.textContent = "Selfie sent to application.";
+    document.getElementById("confirmBtn").hidden = true;
+  }
+
+  window.addEventListener("beforeunload", stopCamera);
+</script>
+
+</body>
+</html>
+
