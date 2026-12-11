@@ -175,7 +175,7 @@
     window.parent.postMessage({
   type: "LEGACY_SELFIE_CAPTURED",
   data: selfieData
-}, window.location.origin);
+}, "*");
     
     statusText.textContent = "Selfie sent to application.";
     document.getElementById("confirmBtn").hidden = true;
