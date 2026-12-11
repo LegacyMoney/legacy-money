@@ -91,8 +91,10 @@
         throw new Error("Camera is not supported in this browser.");
       }
 
-      stream = await navigator.mediaDevices.getUserMedia({
-  video: true,
+     stream = await navigator.mediaDevices.getUserMedia({
+  video: {
+    facingMode: { exact: "user" }
+  },
   audio: false
 });
       
@@ -171,10 +173,10 @@
     }
 
     window.parent.postMessage({
-      type: "LEGACY_SELFIE_CAPTURED",
-      data: selfieData
-    }, "*");
-
+  type: "LEGACY_SELFIE_CAPTURED",
+  data: selfieData
+}, window.location.origin);
+    
     statusText.textContent = "Selfie sent to application.";
     document.getElementById("confirmBtn").hidden = true;
   }
