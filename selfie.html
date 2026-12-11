@@ -166,23 +166,30 @@
     openCamera();
   }
 
-  function confirmPhoto() {
-    if (!selfieData) {
-      statusText.textContent = "Please capture your selfie.";
-      return;
-    }
+ function confirmPhoto() {
+  if (!selfieData) {
+    statusText.textContent = "Please capture your selfie.";
+    return;
+  }
 
-   if (window.opener && !window.opener.closed) {
+  if (!window.opener || window.opener.closed) {
+    statusText.textContent = "Customer Portal not found. Please reopen selfie from the form.";
+    return;
+  }
+
   window.opener.postMessage({
     type: "LEGACY_SELFIE_CAPTURED",
     data: selfieData
-  }, "https://script.google.com");
-}
-    
-    statusText.textContent = "Selfie sent to application.";
-    document.getElementById("confirmBtn").hidden = true;
-  }
+  }, "*");
 
+  statusText.textContent = "Selfie sent successfully. Returning to Customer Portal...";
+
+  document.getElementById("confirmBtn").hidden = true;
+
+  setTimeout(function() {
+    window.close();
+  }, 700);
+}
   window.addEventListener("beforeunload", stopCamera);
 </script>
 
