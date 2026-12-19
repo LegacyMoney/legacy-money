@@ -165,7 +165,7 @@
       window.opener.postMessage({
         type: "LEGACY_SELFIE_CAPTURED",
         data: selfieData
-      }, "https://script.google.com");
+      }, "*");
 
       statusText.textContent =
         "Selfie sent successfully. Returning to Customer Portal...";
