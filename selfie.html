@@ -1,6 +1,4 @@
 
-
-
 <!DOCTYPE html>
 <html>
 <head>
@@ -48,7 +46,6 @@
   <h3>Legacy Money Live Selfie</h3>
 
   <video id="camera" autoplay playsinline></video>
-
   <img id="preview" alt="Selfie Preview">
 
   <div>
@@ -70,7 +67,6 @@
   </div>
 
   <p id="status"></p>
-
   <canvas id="canvas" hidden></canvas>
 
 <script>
@@ -91,13 +87,11 @@
         throw new Error("Camera is not supported in this browser.");
       }
 
-     stream = await navigator.mediaDevices.getUserMedia({
-  video: {
-    facingMode: { exact: "user" }
-  },
-  audio: false
-});
-      
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { exact: "user" } },
+        audio: false
+      });
+
       video.srcObject = stream;
       await video.play();
 
@@ -110,8 +104,7 @@
       document.getElementById("confirmBtn").hidden = true;
 
     } catch (error) {
-      statusText.textContent =
-        "Camera error: " + error.message;
+      statusText.textContent = "Camera error: " + error.message;
     }
   }
 
@@ -125,10 +118,7 @@
     let width = video.videoWidth;
     let height = video.videoHeight;
 
-    const ratio = Math.min(
-      1,
-      maxSize / Math.max(width, height)
-    );
+    const ratio = Math.min(1, maxSize / Math.max(width, height));
 
     width = Math.round(width * ratio);
     height = Math.round(height * ratio);
@@ -136,9 +126,7 @@
     canvas.width = width;
     canvas.height = height;
 
-    canvas.getContext("2d").drawImage(
-      video, 0, 0, width, height
-    );
+    canvas.getContext("2d").drawImage(video, 0, 0, width, height);
 
     selfieData = canvas.toDataURL("image/jpeg", 0.75);
 
@@ -166,33 +154,48 @@
     openCamera();
   }
 
- function confirmPhoto() {
-  if (!selfieData) {
-    statusText.textContent = "Please capture your selfie.";
-    return;
+  function confirmPhoto() {
+    if (!selfieData) {
+      statusText.textContent = "Please capture your selfie.";
+      return;
+    }
+
+    // Browser website: send directly to the opening Customer Portal.
+    if (window.opener && !window.opener.closed) {
+      window.opener.postMessage({
+        type: "LEGACY_SELFIE_CAPTURED",
+        data: selfieData
+      }, "https://script.google.com");
+
+      statusText.textContent =
+        "Selfie sent successfully. Returning to Customer Portal...";
+
+      document.getElementById("confirmBtn").hidden = true;
+
+      setTimeout(function() {
+        window.close();
+      }, 700);
+
+      return;
+    }
+
+    // Android WebView fallback: save for the Customer Portal to read.
+    try {
+      localStorage.setItem("LEGACY_SELFIE_CAPTURED", selfieData);
+
+      statusText.textContent =
+        "Selfie saved. Please return to Customer Portal.";
+
+      document.getElementById("confirmBtn").hidden = true;
+
+    } catch (error) {
+      statusText.textContent =
+        "Unable to send selfie: " + error.message;
+    }
   }
 
-  if (!window.opener || window.opener.closed) {
-    statusText.textContent = "Customer Portal not found. Please reopen selfie from the form.";
-    return;
-  }
-
-  window.opener.postMessage({
-    type: "LEGACY_SELFIE_CAPTURED",
-    data: selfieData
-  }, "*");
-
-  statusText.textContent = "Selfie sent successfully. Returning to Customer Portal...";
-
-  document.getElementById("confirmBtn").hidden = true;
-
-  setTimeout(function() {
-    window.close();
-  }, 700);
-}
   window.addEventListener("beforeunload", stopCamera);
 </script>
 
 </body>
 </html>
-
