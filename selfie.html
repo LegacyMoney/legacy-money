@@ -179,19 +179,32 @@
       return;
     }
 
-    // Android WebView fallback: save for the Customer Portal to read.
-    try {
-      localStorage.setItem("LEGACY_SELFIE_CAPTURED", selfieData);
+   // Android APK: send selfie directly to Customer Portal.
+if (window.AndroidSelfie &&
+    typeof window.AndroidSelfie.saveSelfie === "function") {
 
-      statusText.textContent =
-        "Selfie saved. Please return to Customer Portal.";
+  window.AndroidSelfie.saveSelfie(selfieData);
 
-      document.getElementById("confirmBtn").hidden = true;
+  statusText.textContent =
+    "Selfie sent successfully. Returning to Customer Portal...";
 
-    } catch (error) {
-      statusText.textContent =
-        "Unable to send selfie: " + error.message;
-    }
+  document.getElementById("confirmBtn").hidden = true;
+  return;
+}
+
+// Browser fallback: keep existing behavior.
+try {
+  localStorage.setItem("LEGACY_SELFIE_CAPTURED", selfieData);
+
+  statusText.textContent =
+    "Selfie saved. Please return to Customer Portal.";
+
+  document.getElementById("confirmBtn").hidden = true;
+
+} catch (error) {
+  statusText.textContent =
+    "Unable to send selfie: " + error.message;
+}
   }
 
   window.addEventListener("beforeunload", stopCamera);
